@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>WIZZ PAYMENT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+      background: url('https://files.catbox.moe/5k1dh7.jpg') center/cover no-repeat fixed;
+      color: #e6eef6;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* subtle dark overlay on bg */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.38);
+      z-index: 0;
+    }
+
+    .card {
+      position: relative; z-index: 1;
+      background: rgba(8, 14, 24, 0.72);
+      padding: 28px 26px 26px;
+      border-radius: 24px;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(6,182,212,0.16);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04) inset,
+        0 24px 60px rgba(0,0,0,0.55),
+        0 0 50px rgba(6,182,212,0.08);
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      animation: cardIn .5s cubic-bezier(.16,1,.3,1) both;
+    }
+    @keyframes cardIn { from { opacity:0; transform:translateY(22px) scale(.97); } to { opacity:1; transform:none; } }
+
+    /* ── top bar: avatar + clock ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 68px; height: 68px; border-radius: 50%;
+      overflow: hidden; flex-shrink: 0;
+      border: 2px solid rgba(6,182,212,0.35);
+      box-shadow: 0 0 22px rgba(6,182,212,0.28);
+    }
+    .avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+
+    .title-block { flex: 1; text-align: left; padding-left: 12px; }
+    .title-block h1 { font-size: 17px; font-weight: 800; margin-bottom: 3px; color: #fff; }
+    .title-block .sub { font-size: 11px; color: rgba(160,190,210,0.6); letter-spacing: .04em; }
+
+    /* live clock */
+    .clock {
+      text-align: right; flex-shrink: 0;
+    }
+    #clock-time {
+      font-size: 22px; font-weight: 800; color: #06b6d4;
+      letter-spacing: .04em; line-height: 1;
+      text-shadow: 0 0 16px rgba(6,182,212,0.45);
+    }
+    #clock-date {
+      font-size: 10px; color: rgba(160,190,210,0.55);
+      letter-spacing: .06em; margin-top: 3px;
+    }
+
+    /* divider */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(6,182,212,0.2), transparent);
+      margin-bottom: 18px;
+    }
+
+    /* ── buttons ── */
+    /*
+      Layout:
+        col1      col2
+      [ DANA ]  [ OVO  ]
+                [ QRIS ]
+    */
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 9px;
+    }
+
+    .pay-btn {
+      position: relative; overflow: hidden;
+      background: rgba(6,182,212,0.08);
+      border: 1px solid rgba(6,182,212,0.22);
+      color: #e6eef6;
+      padding: 13px 10px 11px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: .02em;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s, background .22s, border-color .22s;
+      user-select: none;
+    }
+
+    /* DANA: col 1, spans both rows */
+    .pay-btn[data-method="dana"] {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+    /* OVO: col 2 row 1 */
+    .pay-btn[data-method="ovo"] {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    /* QRIS: col 2 row 2 */
+    .pay-btn[data-method="qris"] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .pay-btn .btn-icon {
+      line-height: 1;
+      transition: transform .22s cubic-bezier(.16,1,.3,1);
+    }
+    /* logo images inside buttons */
+    .pay-btn .btn-icon img {
+      width: 40px; height: 40px; object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.35));
+      transition: transform .22s cubic-bezier(.16,1,.3,1);
+    }
+    .pay-btn[data-method="dana"] .btn-icon img { width: 52px; height: 52px; }
+    .pay-btn .btn-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+    .pay-btn .btn-badge {
+      font-size: 9px; font-weight: 600; letter-spacing: .08em;
+      background: rgba(6,182,212,0.18); border-radius: 4px;
+      padding: 1px 6px; color: #67e8f9;
+    }
+
+    .pay-btn:hover {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 10px 32px rgba(6,182,212,0.2);
+      background: rgba(6,182,212,0.14);
+      border-color: rgba(6,182,212,0.4);
+    }
+    .pay-btn:hover .btn-icon img { transform: scale(1.1); }
+    .pay-btn:active { transform: translateY(-2px) scale(1.0); }
+
+    .pay-btn.active {
+      background: rgba(6,182,212,0.18);
+      border-color: rgba(6,182,212,0.55);
+      box-shadow: 0 0 24px rgba(6,182,212,0.22);
+    }
+
+    /* shimmer sweep on click */
+    .pay-btn::after {
+      content: '';
+      position: absolute; top: 0; left: -100%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+      transform: skewX(-18deg);
+      transition: none;
+    }
+    .pay-btn.shimmer::after {
+      animation: sweep .45s ease-out forwards;
+    }
+    @keyframes sweep { from { left: -60%; } to { left: 130%; } }
+
+    /* ── display panel ── */
+    .display {
+      margin-top: 14px;
+      padding: 16px 18px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(6,182,212,0.13);
+      border-radius: 16px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .35s, transform .35s cubic-bezier(.16,1,.3,1);
+      pointer-events: none;
+    }
+    .display.show { opacity: 1; transform: translateY(0); pointer-events: all; }
+
+    .disp-method {
+      font-size: 10px; font-weight: 700; letter-spacing: .12em;
+      color: #67e8f9; margin-bottom: 8px; text-transform: uppercase;
+    }
+    .disp-number {
+      font-size: 22px; font-weight: 800; color: #fff;
+      letter-spacing: .04em; margin-bottom: 4px;
+    }
+    .disp-name {
+      font-size: 12px; color: rgba(160,190,210,0.6); margin-bottom: 14px;
+    }
+
+    /* copy button */
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 20px;
+      background: rgba(6,182,212,0.12);
+      border: 1px solid rgba(6,182,212,0.3);
+      border-radius: 100px;
+      color: #67e8f9; font-family: inherit; font-size: 12px; font-weight: 700;
+      letter-spacing: .06em; cursor: pointer;
+      transition: all .2s;
+    }
+    .copy-btn:hover { background: rgba(6,182,212,0.22); box-shadow: 0 0 18px rgba(6,182,212,0.2); }
+    .copy-btn.ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #4ade80; }
+    .copy-btn svg { flex-shrink: 0; }
+
+    /* qris image */
+    .qris-img {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 12px;
+  margin: 4px auto 10px;
+  display: block;
+  border: 2px solid rgba(6,182,212,0.15);
+}
+
+    /* toast */
+    #toast {
+      position: fixed; bottom: 26px; left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(6,182,212,0.92);
+      color: #000; font-family: inherit; font-size: 12px; font-weight: 700;
+      letter-spacing: .06em; padding: 8px 22px; border-radius: 100px;
+      box-shadow: 0 6px 24px rgba(6,182,212,0.4);
+      opacity: 0; transition: opacity .25s, transform .25s;
+      pointer-events: none; z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- top bar -->
+  <div class="topbar">
+    <div class="avatar">
+      <img src="https://b.top4top.io/p_380067nfq0.jpg" alt="avatar">
+    </div>
+    <div class="title-block">
+      <h1>WIZZ PAYMENT</h1>
+      <div class="sub">// Pilih metode pembayaran</div>
+    </div>
+    <div class="clock">
+      <div id="clock-time">00:00:00</div>
+      <div id="clock-date">—</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- payment buttons -->
+  <div class="buttons">
+    <button class="pay-btn" data-method="dana">
+      <span class="btn-icon">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Logo_dana_blue.svg/250px-Logo_dana_blue.svg.png" alt="DANA">
+      </span>
+      <span class="btn-label">DANA</span>
+      <span class="btn-badge">E-WALLET</span>
+    </button>
+    <button class="pay-btn" data-method="ovo">
+      <span class="btn-icon">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Logo_ovo_purple.svg/250px-Logo_ovo_purple.svg.png" alt="OVO">
+      </span>
+      <span class="btn-label">OVO</span>
+      <span class="btn-badge">E-WALLET</span>
+    </button>
+    <button class="pay-btn" data-method="qris">
+      <span class="btn-icon">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Logo_QRIS.svg/250px-Logo_QRIS.svg.png" alt="QRIS">
+      </span>
+      <span class="btn-label">QRIS</span>
+      <span class="btn-badge">SCAN</span>
+    </button>
+  </div>
+
+  <!-- info display -->
+  <div class="display" id="display"></div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+  /* ── clock ── */
+  function tickClock() {
+    const n = new Date(), p = v => String(v).padStart(2,'0');
+    document.getElementById('clock-time').textContent =
+      `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+    const D = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+    const M = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    document.getElementById('clock-date').textContent =
+      `${D[n.getDay()]} ${n.getDate()} ${M[n.getMonth()]}`;
+  }
+  tickClock(); setInterval(tickClock, 1000);
+
+  /* ── payment data ── */
+  const data = {
+    dana:  { number: '087742502947', name: 'nama lu' },
+    ovo:   { number: '087742502947', name: 'nama lu' },
+    qris:  { img: 'https://i.top4top.io/p_3800vlt790.jpg', name: 'name qris' }
+  };
+
+  const display = document.getElementById('display');
+  let activeBtn = null;
+
+  document.querySelectorAll('.pay-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const method = btn.dataset.method;
+      const item = data[method];
+
+      // active state
+      if (activeBtn) activeBtn.classList.remove('active');
+      btn.classList.add('active');
+      activeBtn = btn;
+
+      // shimmer
+      btn.classList.remove('shimmer');
+      void btn.offsetWidth;
+      btn.classList.add('shimmer');
+      btn.addEventListener('animationend', () => btn.classList.remove('shimmer'), { once: true });
+
+      // render display
+      if (method === 'qris') {
+        display.innerHTML = `
+          <div class="disp-method">⬛ QRIS</div>
+          <img class="qris-img" src="${item.img}" alt="QRIS">
+          <div class="disp-name">${item.name}</div>`;
+      } else {
+        const icons = { dana:'DANA', ovo:'OVO' };
+        display.innerHTML = `
+          <div class="disp-method">${icons[method]} ${method.toUpperCase()}</div>
+          <div class="disp-number">${item.number}</div>
+          <div class="disp-name">${item.name}</div>
+          <button class="copy-btn" id="cb" onclick="doSalin('${item.number}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            SALIN NOMOR
+          </button>`;
+      }
+
+      display.classList.remove('show');
+      void display.offsetWidth;
+      display.classList.add('show');
+    });
+  });
+
+  /* ── copy (works di file:// & http) ── */
+  function doSalin(nomor) {
+    function ok() {
+      const cb = document.getElementById('cb');
+      if (!cb) return;
+      cb.classList.add('ok');
+      cb.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> TERSALIN!`;
+      showToast('Nomor ' + nomor + ' tersalin!');
+      setTimeout(() => {
+        cb.classList.remove('ok');
+        cb.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> SALIN NOMOR`;
+      }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(nomor).then(ok).catch(fallback);
+    } else { fallback(); }
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = nomor;
+      ta.style.cssText = 'position:fixed;top:-999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { document.execCommand('copy'); ok(); } catch(_) { showToast('Salin manual: ' + nomor); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ── toast ── */
+  function showToast(txt) {
+    const t = document.getElementById('toast');
+    t.textContent = txt; t.classList.add('show');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
